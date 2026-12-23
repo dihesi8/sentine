@@ -15,3 +15,8 @@ li { border-left:2px solid var(--line); padding:0 0 1.25rem 1rem; }
 blockquote { margin:.6rem 0; font:italic 1.05rem/1.6 Georgia, serif; }
 mark { background:var(--mark); color:#142433; padding:0 .2em; }
 cite { display:block; font:.8rem "Segoe UI", sans-serif; color:var(--soft); }
+section { border-top:2px solid var(--ink); margin-top:2rem; padding-top:1rem; }
+input:not([type=checkbox]), textarea, select { display:block; width:100%; box-sizing:border-box; margin:.5rem 0; padding:.6rem; font:inherit; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:6px; }
+label { display:block; } button { font:inherit; padding:.55rem 1rem; margin:.25rem .5rem .25rem 0; border:0; border-radius:6px; background:var(--ink); color:var(--bg); cursor:pointer; } button:disabled { opacity:.45; }
+a { color:var(--go); margin-right:1rem; } .row { border-bottom:1px solid var(--line); padding:.6rem 0; } small { color:var(--soft); margin-right:1rem; }
+[role=alert] { color:var(--stop); }

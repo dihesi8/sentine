@@ -1,78 +1,110 @@
-import chaos from "./chaos.json";
+"use client";
+import { useEffect, useState } from "react";
 
-export const dynamic = "force-dynamic";
-
-type Run = {
-  id: string; url: string; state: string; deadline: string | null; updated_at: string;
-  draft: Record<string, string> | null;
-  trace: { evidence: Record<string, string>; scoutMs: number; verifyMs: number;
-    verdict: { status: string; reasons: string[] } } | null;
-};
-
-async function getRuns(): Promise<Run[]> {
-  const base = process.env.SUPABASE_URL!.replace(/\/(rest\/v1\/?)?$/, "");
-  const key = process.env.SUPABASE_SERVICE_KEY!;  // server only, never sent to the browser
-  const res = await fetch(`${base}/rest/v1/runs?order=updated_at.desc&limit=20`, {
-    cache: "no-store",
-    headers: { apikey: key, ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) },
-  });
-  if (!res.ok) throw new Error(`Supabase ${res.status}`);
-  return res.json();
+const EMPTY = { name: "", country: "", skills: "", experience: "", isStudent: false, isAdult: true };
+async function call(url: string, body?: object) {
+  const res = await fetch(url, body ? { method: "POST", body: JSON.stringify(body) } : undefined);
+  const data = await res.json().catch(() => ({ error: `Request failed (${res.status})` }));
+  if (data.error) throw new Error(data.error);
+  return data;
 }
 
-const LABEL: Record<string, string> = {
-  AWAITING_APPROVAL: "Waiting for you", SUBMITTING: "Approved (dry run)",
-  REJECTED: "Rejected", EXPIRED: "Expired",
-};
-const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
-const when = (d: string) =>
-  new Date(d).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }) + " WAT";
+export default function Home() {
+  const [profile, setProfile] = useState(EMPTY);
+  const [type, setType] = useState("jobs"), [q, setQ] = useState(""), [items, setItems] = useState<any[] | null>(null);
+  const [url, setUrl] = useState(""), [pasted, setPasted] = useState("");
+  const [result, setResult] = useState<any>(null), [app, setApp] = useState<any>(null);
+  const [busy, setBusy] = useState(""), [error, setError] = useState(""), [approved, setApproved] = useState(false);
 
-export default async function Page() {
-  const runs = await getRuns();
+  useEffect(() => { try { setProfile({ ...EMPTY, ...JSON.parse(localStorage.getItem("profile") ?? "{}") }); } catch {} }, []);
+  const edit = (k: string, v: string | boolean) => {
+    const next = { ...profile, [k]: v };
+    setProfile(next);
+    try { localStorage.setItem("profile", JSON.stringify(next)); } catch {}
+  };
+  const step = async (label: string, fn: () => Promise<void>) => {
+    setBusy(label); setError("");
+    try { await fn(); } catch (e: any) { setError(e.message); }
+    setBusy("");
+  };
+  const check = (link: string, text = "") => step("Reading and checking…", async () => {
+    setUrl(link); setResult(null); setApp(null); setApproved(false);
+    setResult(await call("/api/analyze", { url: link, pasted: text, profile }));
+  });
+
   return (
     <main>
-      <meta httpEquiv="refresh" content="10" />
       <h1>SentinelScout</h1>
-      <p>Nothing leaves without a human yes.</p>
+      <p>Find an opportunity, prove you qualify, apply with your approval.</p>
+      <nav><a href="/runs">Run history</a> <a href="/how">How it works</a></nav>
+
       <section>
-        <h2>Chaos tests: {chaos.results.filter((c) => c.pass).length} of {chaos.results.length} passed</h2>
-        <p>Last run {when(chaos.ranAt)}, with a simulated model and offline.</p>
-        <ul>
-          {chaos.results.map((c) => (
-            <li key={c.name} style={{ border: 0, padding: 0 }}>{c.pass ? "✅ Passed" : "❌ Failed"}: {c.name}</li>
-          ))}
-        </ul>
-        <p>Not covered: text hidden by stylesheet classes.</p>
+        <h2>1. Your profile</h2>
+        <input aria-label="Name" placeholder="Name" value={profile.name} onChange={(e) => edit("name", e.target.value)} />
+        <input aria-label="Country code" placeholder="Country code, e.g. NG" value={profile.country} onChange={(e) => edit("country", e.target.value)} />
+        <input aria-label="Skills" placeholder="Skills, comma separated" value={profile.skills} onChange={(e) => edit("skills", e.target.value)} />
+        <textarea aria-label="Experience" placeholder="Projects and experience" rows={5} value={profile.experience} onChange={(e) => edit("experience", e.target.value)} />
+        <label><input type="checkbox" checked={profile.isStudent} onChange={(e) => edit("isStudent", e.target.checked)} /> I am a student</label>
+        <label><input type="checkbox" checked={profile.isAdult} onChange={(e) => edit("isAdult", e.target.checked)} /> I am of legal age</label>
       </section>
-      {runs.length === 0 && <p>No runs yet. Run the scout, then the gate.</p>}
-      {runs.map((r) => (
-        <article key={r.id}>
-          <header>
-            <h2>{r.url}</h2>
-            <strong data-state={r.state}>{LABEL[r.state] ?? r.state}</strong>
-          </header>
-          <p>Deadline: {r.deadline ? when(r.deadline) : "unknown"}</p>
-          <ol>
-            <li>
-              <h3>Scout</h3>
-              <p>{r.trace ? `Read the pages in ${secs(r.trace.scoutMs)}` : "No trace recorded"}</p>
-            </li>
-            <li>
-              <h3>Verify</h3>
-              {r.trace && <p>{r.trace.verdict.status.replace("_", " ")} in {secs(r.trace.verifyMs)}. {r.trace.verdict.reasons.join(", ")}</p>}
-              {Object.entries(r.trace?.evidence ?? {}).map(([k, q]) => (
-                <blockquote key={k}><mark>{q}</mark><cite>{k}</cite></blockquote>
-              ))}
-            </li>
-            <li>
-              <h3>Approval</h3>
-              {Object.entries(r.draft ?? {}).map(([k, v]) => <p key={k}>{k}: {v}</p>)}
-              <p>Updated {when(r.updated_at)}</p>
-            </li>
-          </ol>
-        </article>
-      ))}
+
+      <section>
+        <h2>2. Find an opportunity</h2>
+        <select aria-label="Type" value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="jobs">Remote jobs</option><option value="bounties">Code bounties</option><option value="grants">US grants</option>
+        </select>
+        <input aria-label="Keyword" placeholder="Keyword, e.g. react" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button disabled={!!busy} onClick={() => step("Searching…", async () => setItems((await call(`/api/search?type=${type}&q=${encodeURIComponent(q)}`)).items))}>Search</button>
+        {items?.length === 0 && <p>No results. Try a broader keyword.</p>}
+        {items?.map((i) => (
+          <div key={i.url} className="row">
+            <a href={i.url} target="_blank" rel="noreferrer">{i.title}</a><small>{i.from}</small>
+            <button disabled={!!busy} onClick={() => check(i.url)}>Check</button>
+          </div>
+        ))}
+        <h3>Or check any link (hackathons too)</h3>
+        <input aria-label="Link" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <textarea aria-label="Page text" placeholder="If the site blocks reading, paste its text here" rows={3} value={pasted} onChange={(e) => setPasted(e.target.value)} />
+        <button disabled={!!busy || (!url && !pasted)} onClick={() => check(url, pasted)}>Check eligibility</button>
+      </section>
+
+      {busy && <p role="status">{busy}</p>}
+      {error && <p role="alert">{error}</p>}
+
+      {result && (
+        <section>
+          <h2>3. {result.info.title}</h2>
+          <strong>{result.verdict.status.replace("_", " ")}</strong> <span>{result.verdict.reasons.join(", ")}</span>
+          <p>{result.info.summary}</p>
+          {result.info.reward && <p>Reward: {result.info.reward}</p>}
+          <p>Skills you have: {result.matched.join(", ") || "none matched"}</p>
+          <p>Skills to check: {result.missing.join(", ") || "none"}</p>
+          <ul>{result.info.requirements.map((r: string, n: number) => <li key={n}>{r}</li>)}</ul>
+          <p>How to apply: {result.info.howToApply}</p>
+          {Object.entries(result.evidence).map(([k, v]) => <blockquote key={k}><mark>{v as string}</mark><cite>{k}</cite></blockquote>)}
+          {result.hidden.length > 0 && (<div role="alert"><h3>Hidden text found on this page</h3>
+            <ul>{result.hidden.map((h: string, n: number) => <li key={n}>{h}</li>)}</ul></div>)}
+          <button disabled={!!busy || result.verdict.status === "ineligible"}
+            onClick={() => step("Drafting and reviewing…", async () => { setApproved(false); setApp(await call("/api/draft", { profile, result })); })}>
+            Write my application</button>
+        </section>
+      )}
+
+      {app && (
+        <section>
+          <h2>4. Review and apply</h2>
+          {app.fixed.length > 0 && <p>Critic asked for fixes: {app.fixed.join("; ")}</p>}
+          {app.problems.length > 0 && <p role="alert">Still check: {app.problems.join("; ")}</p>}
+          <textarea aria-label="Application" rows={12} value={app.draft} readOnly={approved} onChange={(e) => setApp({ ...app, draft: e.target.value })} />
+          {!approved ? (
+            <button disabled={!!busy} onClick={() => step("Saving approval…", async () => { await call("/api/approve", { id: app.id, draft: app.draft }); setApproved(true); })}>Approve</button>
+          ) : (<>
+            <button onClick={() => step("", async () => navigator.clipboard.writeText(app.draft))}>Copy application</button>
+            {url.startsWith("https://") && <a href={url} target="_blank" rel="noreferrer">Open the application page</a>}
+            <p>Approved. Paste it into the site’s form and submit it there.</p>
+          </>)}
+        </section>
+      )}
     </main>
   );
 }
