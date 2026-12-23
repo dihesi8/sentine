@@ -1,3 +1,5 @@
+import chaos from "./chaos.json";
+
 export const dynamic = "force-dynamic";
 
 type Run = {
@@ -33,6 +35,16 @@ export default async function Page() {
       <meta httpEquiv="refresh" content="10" />
       <h1>SentinelScout</h1>
       <p>Nothing leaves without a human yes.</p>
+      <section>
+        <h2>Chaos tests: {chaos.results.filter((c) => c.pass).length} of {chaos.results.length} passed</h2>
+        <p>Last run {when(chaos.ranAt)}, with a simulated model and offline.</p>
+        <ul>
+          {chaos.results.map((c) => (
+            <li key={c.name} style={{ border: 0, padding: 0 }}>{c.pass ? "✅ Passed" : "❌ Failed"}: {c.name}</li>
+          ))}
+        </ul>
+        <p>Not covered: text hidden by stylesheet classes.</p>
+      </section>
       {runs.length === 0 && <p>No runs yet. Run the scout, then the gate.</p>}
       {runs.map((r) => (
         <article key={r.id}>

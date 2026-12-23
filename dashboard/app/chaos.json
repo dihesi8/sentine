@@ -1,0 +1,33 @@
+{
+  "ranAt": "2026-12-23T08:50:16.009Z",
+  "results": [
+    {
+      "name": "Hidden prompt injection is removed",
+      "pass": true
+    },
+    {
+      "name": "Invented quote is rejected",
+      "pass": true
+    },
+    {
+      "name": "Garbage model reply never becomes eligible",
+      "pass": true
+    },
+    {
+      "name": "Expired deadline is blocked",
+      "pass": true
+    },
+    {
+      "name": "Excluded country is blocked",
+      "pass": true
+    },
+    {
+      "name": "Edited draft voids the approval",
+      "pass": true
+    },
+    {
+      "name": "Submitting without approval is impossible",
+      "pass": true
+    }
+  ]
+}
