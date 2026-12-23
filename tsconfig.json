@@ -1,0 +1,3 @@
+{ "compilerOptions": { "target": "es2022", "module": "nodenext", "types": ["node"],
+    "allowImportingTsExtensions": true, "noEmit": true, "strict": true },
+  "include": ["src", "test"] }
