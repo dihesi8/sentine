@@ -67,7 +67,7 @@ export default async function Page() {
             </li>
             <li>
               <h3>Approval</h3>
-              {Object.entries(r.draft ?? {}).map(([k, v]) => <p key={k}>{k}: {v}</p>)}
+              <p>Application text is private and not shown here.</p>
               <p>Updated {when(r.updated_at)}</p>
             </li>
           </ol>

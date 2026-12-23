@@ -20,6 +20,13 @@ export async function POST(req: Request) {
       url: result.opportunity.url, state: "AWAITING_APPROVAL", draft: { application: draft },
       deadline: result.opportunity.deadline,
     });
-    return Response.json({ id: run.id, draft, fixed: firstProblems, problems });
+    const { TELEGRAM_BOT_TOKEN: bot, TELEGRAM_CHAT_ID: chat_id } = process.env;
+    let notified = false;
+    if (process.env.TELEGRAM_DEMO === "true" && bot && chat_id) notified = await fetch(`https://api.telegram.org/bot${bot}/sendMessage`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id, text: `${result.info.title}\n\n${draft}`.slice(0, 4000),
+        reply_markup: { inline_keyboard: [[{ text: "✅ Approve", callback_data: `a:${run.id}` }, { text: "❌ Reject", callback_data: `r:${run.id}` }]] } }),
+    }).then((r) => r.ok, () => false);
+    return Response.json({ notified, id: run.id, draft, fixed: firstProblems, problems });
   } catch (e: any) { return Response.json({ error: e.message }, { status: 400 }); }
 }
