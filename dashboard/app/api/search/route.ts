@@ -12,7 +12,7 @@ export async function GET(req: Request) {
       items = j.jobs.slice(0, 10).map((x: any) => ({ title: `${x.title} at ${x.company_name}`, url: x.url, from: "Remotive" }));
     } else if (type === "bounties") {
       const j = await get(`https://api.github.com/search/issues?per_page=10&sort=created&q=${encodeURIComponent(`label:bounty state:open type:issue ${q}`)}`,
-        { headers: { "User-Agent": "SentinelScout" } });
+        { headers: { "User-Agent": "Qualify" } });
       items = j.items.map((x: any) => ({ title: x.title, url: x.html_url, from: "GitHub" }));
     } else {
       const j = await get("https://api.grants.gov/v1/api/search2", { method: "POST",

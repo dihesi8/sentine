@@ -6,10 +6,10 @@ const STEPS = [
   ["Approve", "You decide, on the web or in Telegram. The run is recorded."],
 ];
 const CRITERIA = [
-  ["Technical architecture", "", "Staged agent pipeline, live search sources, state in Supabase, and an approval that can only be used once."],
-  ["Innovation", "", "Proof-carrying eligibility: the model has to quote the page, and code checks the quote."],
-  ["Real-world utility", "", "Saves applicants from writing for things they cannot enter, and keeps a human in charge."],
-  ["Execution and demo", "", "A live app, run history with evidence, and written docs."],
+  ["Technical architecture", "35%", "Staged agent pipeline, live search sources, state in Supabase, and an approval that can only be used once."],
+  ["Innovation", "25%", "Proof-carrying eligibility: the model has to quote the page, and code checks the quote."],
+  ["Real-world utility", "25%", "Saves applicants from writing for things they cannot enter, and keeps a human in charge."],
+  ["Execution and demo", "15%", "A live app, run history with evidence, and written docs."],
 ];
 
 export default function Home() {
@@ -19,7 +19,7 @@ export default function Home() {
         <div>
           <p className="kicker">Proof-first opportunity agent</p>
           <h1>Search.<br />Prove.<br />Apply.</h1>
-          <p>SentinelScout finds opportunities, proves your eligibility with quotes from the page, and drafts the application. Nothing goes further without your yes.</p>
+          <p>Qualify finds opportunities, proves your eligibility with quotes from the page, and drafts the application. Nothing goes further without your yes.</p>
           <a className="cta" href="/app">Open the workspace ↗</a>
           <dl><div><dt>3</dt><dd>live search sources</dd></div><div><dt>2</dt><dd>writing agents</dd></div><div><dt>1</dt><dd>human yes required</dd></div></dl>
         </div>

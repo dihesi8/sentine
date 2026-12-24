@@ -33,7 +33,7 @@ export default async function Page() {
   return (
     <main>
       <meta httpEquiv="refresh" content="10" />
-      <h1>SentinelScout</h1>
+      <h1>Qualify</h1>
       <p>Nothing leaves without a human yes.</p>
       <section>
         <h2>Chaos tests: {chaos.results.filter((c) => c.pass).length} of {chaos.results.length} passed</h2>

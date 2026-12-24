@@ -27,14 +27,21 @@ export default function Home() {
     setProfile(next);
     try { localStorage.setItem("profile", JSON.stringify(next)); } catch {}
   };
+  useEffect(() => {
+    if (!error) return;
+    const t = setTimeout(() => setError(""), 2000);
+    return () => clearTimeout(t);
+  }, [error]);
+  const [blocked, setBlocked] = useState(false);
   const step = async (label: string, fn: () => Promise<void>) => {
     setBusy(label); setError("");
     try { await fn(); } catch (e: any) { setError(e.message); }
     setBusy("");
   };
   const check = (link: string, text = "") => step("Reading and checking…", async () => {
-    setUrl(link); setResult(null); setApp(null); setApproved(false);
-    setResult(await call("/api/analyze", { url: link, pasted: text, profile }));
+    setUrl(link); setBlocked(false); setResult(null); setApp(null); setApproved(false);
+    try { setResult(await call("/api/analyze", { url: link, pasted: text, profile })); }
+    catch (e: any) { if (/refused|readable|Paste/.test(e.message)) setBlocked(true); throw e; }
   });
 
   const [ranked, setRanked] = useState<any[]>([]);
@@ -111,6 +118,16 @@ export default function Home() {
         {ranked.map((r) => <div key={r.url} className="row"><strong>{r.verdict.replace("_", " ")}</strong> {r.title} <small>{r.score > 0 ? `${r.score} skills matched` : ""}</small></div>)}
         <h3>Or check any link (hackathons too)</h3>
         <input aria-label="Link" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
+        {blocked && (
+          <div role="status">
+            <p>This site does not let the app read it. Open the page, select all, copy, then come back.</p>
+            {url.startsWith("https://") && <a href={url} target="_blank" rel="noreferrer">Open the page</a>}
+            <button type="button" onClick={async () => {
+              try { const t = await navigator.clipboard.readText(); if (t.trim()) { setPasted(t); check(url, t); } else setError("Your clipboard is empty."); }
+              catch { setError("Clipboard not allowed. Press and hold the box below, then Paste."); }
+            }}>Paste and check</button>
+          </div>
+        )}
         <textarea aria-label="Page text" placeholder="If the site blocks reading, paste its text here" rows={3} value={pasted} onChange={(e) => setPasted(e.target.value)} />
         <button disabled={!!busy || (!url && !pasted)} onClick={() => check(url, pasted)}>Check eligibility</button>
       </section>
